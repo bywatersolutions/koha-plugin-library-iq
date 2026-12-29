@@ -428,7 +428,9 @@ SELECT s.itemnumber,
        i.biblionumber,
        s.datetime,
        branch,
-       s.borrowernumber AS PatronID
+       s.borrowernumber AS PatronID,
+       Ifnull(s.interface, '') AS interface,
+       s.type
 FROM   statistics s
        JOIN items i
          ON s.itemnumber = i.itemnumber
@@ -450,9 +452,11 @@ WHERE  type IN ( 'issue', 'renew' )
         my $sth = $dbh->prepare($query);
         $sth->execute(@bind_params);
 
+        # interface and type let the reader tell a checkout (issue) from a renewal (renew),
+        # and a renewal made by the automatic renewals cron job (interface cron) from one a person made.
         my @columns = (
-            'item number', 'barcode', 'biblio number', 'datetime',
-            'branch',      'patron id'
+            'item number', 'barcode',   'biblio number', 'datetime',
+            'branch',      'patron id', 'interface',     'type'
         );
         my $tsv = join( "\t", @columns ) . "\n";
 
@@ -484,7 +488,9 @@ SELECT s.itemnumber,
        i.biblionumber,
        s.datetime,
        branch,
-       s.borrowernumber AS PatronID
+       s.borrowernumber AS PatronID,
+       Ifnull(s.interface, '') AS interface,
+       s.type
 FROM   statistics s
        JOIN items i
          ON s.itemnumber = i.itemnumber
@@ -506,9 +512,11 @@ WHERE  type IN ( 'issue', 'renew' )
         my $sth = $dbh->prepare($query);
         $sth->execute(@bind_params);
 
+        # interface and type let the reader tell a checkout (issue) from a renewal (renew),
+        # and a renewal made by the automatic renewals cron job (interface cron) from one a person made.
         my @columns = (
-            'item number', 'barcode', 'biblio number', 'datetime',
-            'branch',      'patron id'
+            'item number', 'barcode',   'biblio number', 'datetime',
+            'branch',      'patron id', 'interface',     'type'
         );
         my $tsv = join( "\t", @columns ) . "\n";
 
