@@ -120,6 +120,13 @@
                     "description": "Offset the results",
                     "required": false,
                     "type": "integer"
+                },
+                {
+                    "name": "after_itemnumber",
+                    "in": "query",
+                    "description": "Return items with an item number greater than this one, in item number order. Start at 0, then pass the last item number received, until no items come back. limit counts items, so a page can hold more rows than limit when an item has several holds or transfers. offset is ignored",
+                    "required": false,
+                    "type": "integer"
                 }
             ],
             "produces": [

@@ -46,3 +46,10 @@ The API supports pagination using the `limit` and `offset` query parameters. For
 - `offset=20` - Skips the first 20 records
 
 The parameter `offset` will be ignored if `limit` is not provided.
+
+For large collections, page `items/full` by item number instead of by offset, because later offset pages get slower and slower:
+
+- `limit=10000&after_itemnumber=0` - Returns the first 10000 items in item number order
+- `limit=10000&after_itemnumber=12345` - Returns the next 10000 items after item number 12345
+
+Pass the last item number received until no items come back. `limit` counts items here, so a page can hold more rows than `limit` when an item has several holds or transfers. `offset` is ignored when `after_itemnumber` is provided.

@@ -155,8 +155,33 @@ sub items_full {
 
     my $limit = $c->param('limit');
     my $offset = $c->param('offset');
+    my $after_itemnumber = $c->param('after_itemnumber');
 
     return try {
+
+        my @bind_params = ();
+
+        # Paging by offset makes the database build and discard every earlier row, so late
+        # pages of a large collection time out. With after_itemnumber the page is chosen from
+        # the items primary key first and only those items are joined, so every page costs the
+        # same. Limiting items rather than joined rows also keeps all the rows of an item with
+        # several holds or transfers on one page.
+        my $page_join = q{};
+        if (defined $after_itemnumber) {
+            my $page_limit = q{};
+            push @bind_params, $after_itemnumber;
+            if (defined $limit && $limit > 0) {
+                $page_limit = "LIMIT ?";
+                push @bind_params, $limit;
+            }
+            $page_join = qq{
+       JOIN (SELECT itemnumber
+             FROM   items
+             WHERE  itemnumber > ?
+             ORDER  BY itemnumber
+             $page_limit) page
+         ON page.itemnumber = i.itemnumber};
+        }
 
         my $query = q{
  SELECT i.itemnumber,
@@ -208,7 +233,7 @@ sub items_full {
 
        
 
-FROM   items i
+FROM   items i} . $page_join . q{
        JOIN biblioitems bi
          ON i.biblionumber = bi.biblionumber
        LEFT JOIN branchtransfers bt
@@ -226,14 +251,16 @@ FROM   items i
                  AND a2.category = 'LOC'  
         };
 
-        my @bind_params = ();
-        if (defined $limit && $limit > 0) {
+        if (defined $after_itemnumber) {
+            $query .= " ORDER BY i.itemnumber";
+        }
+        elsif (defined $limit && $limit > 0) {
             $query .= " LIMIT ?";
             push @bind_params, $limit;
-        }
-        if (@bind_params && defined $offset && $offset > 0) {
-            $query .= " OFFSET ?";
-            push @bind_params, $offset;
+            if (defined $offset && $offset > 0) {
+                $query .= " OFFSET ?";
+                push @bind_params, $offset;
+            }
         }
 
         my $dbh = C4::Context->dbh;
